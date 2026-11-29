@@ -302,6 +302,9 @@ sources:
   - url: https://moritzplassnig.com
     feed: https://moritzplassnig.com/rss/
     title: Moritz Plassnig
+  - url: https://jakub.jankiewicz.org/blog/
+    feed: https://jakub.jankiewicz.org/blog/rss.xml
+    title: Jakub T. Jankiewicz
 
 # Same feed as https://stripe.dev/blog (https://stripe.dev/blog/feed), so not listed twice:
 #   https://stripe.dev/blog/topic/engineering
