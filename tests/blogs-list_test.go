@@ -33,6 +33,11 @@ const (
 	moritzPlassnigTitle = "Moritz Plassnig"
 	// the import prints urls as domain.ParseURL normalizes them: a root path gets "/", a trailing "/" is dropped.
 	moritzPlassnigAdd = "+ add     https://moritzplassnig.com/ (feed https://moritzplassnig.com/rss)"
+
+	jakubJankiewiczPage  = "https://jakub.jankiewicz.org/blog/"
+	jakubJankiewiczFeed  = "https://jakub.jankiewicz.org/blog/rss.xml"
+	jakubJankiewiczTitle = "Jakub T. Jankiewicz"
+	jakubJankiewiczAdd   = "+ add     https://jakub.jankiewicz.org/blog (feed https://jakub.jankiewicz.org/blog/rss.xml)"
 )
 
 type blogsListFile struct {
@@ -169,6 +174,7 @@ var newBlogs = []blogsListEntry{
 	{Title: "Signal Blog", URL: "https://signal.org/blog/", Feed: "https://signal.org/blog/rss.xml"},
 	{Title: "AWS What's New", URL: "https://aws.amazon.com/new", Feed: "https://aws.amazon.com/about-aws/whats-new/recent/feed/"},
 	{Title: "Moritz Plassnig", URL: "https://moritzplassnig.com", Feed: "https://moritzplassnig.com/rss/"},
+	{Title: "Jakub T. Jankiewicz", URL: "https://jakub.jankiewicz.org/blog/", Feed: "https://jakub.jankiewicz.org/blog/rss.xml"},
 }
 
 type BlogsListTestSuite struct {
@@ -324,23 +330,31 @@ func (s *BlogsListTestSuite) TestBlogsListHasNoPageOrFeedTwice() {
 	s.Empty(twice)
 }
 
-func (s *BlogsListTestSuite) moritzPlassnigIndex() int {
-	page := s.parse(moritzPlassnigPage)
+func (s *BlogsListTestSuite) indexOnHostOf(rawPage string) int {
+	page := s.parse(rawPage)
 	var found []int
 	for i, entry := range s.entries {
 		if s.parse(entry.URL).SameSiteAs(page) {
 			found = append(found, i)
 		}
 	}
-	s.Require().Len(found, 1, "the list must hold exactly one entry on the host of moritzplassnig.com")
+	s.Require().Lenf(found, 1, "the list must hold exactly one entry on the host of %s", page)
 	return found[0]
 }
 
-func earlierBlogs() []blogsListEntry {
-	moritz := slices.IndexFunc(newBlogs, func(blog blogsListEntry) bool {
-		return blog.URL == moritzPlassnigPage
+func (s *BlogsListTestSuite) moritzPlassnigIndex() int {
+	return s.indexOnHostOf(moritzPlassnigPage)
+}
+
+func blogsListedBefore(rawPage string) []blogsListEntry {
+	i := slices.IndexFunc(newBlogs, func(blog blogsListEntry) bool {
+		return blog.URL == rawPage
 	})
-	return slices.Concat(oldBlogs, newBlogs[:moritz])
+	return slices.Concat(oldBlogs, newBlogs[:i])
+}
+
+func earlierBlogs() []blogsListEntry {
+	return blogsListedBefore(moritzPlassnigPage)
 }
 
 func (s *BlogsListTestSuite) TestBlogsListHoldsMoritzPlassnigOnce() {
@@ -396,6 +410,63 @@ func (s *BlogsListTestSuite) TestBlogsListGivesMoritzPlassnigNoPageOrFeedOfAnoth
 
 func (s *BlogsListTestSuite) TestBlogsListWithMoritzPlassnigIsAValidStrictImportFile() {
 	s.moritzPlassnigIndex()
+
+	s.assertEveryURLParses()
+}
+
+func (s *BlogsListTestSuite) TestBlogsListHoldsJakubJankiewiczOnce() {
+	i := s.indexOnHostOf(jakubJankiewiczPage)
+
+	s.Equal(blogsListEntry{URL: jakubJankiewiczPage, Feed: jakubJankiewiczFeed, Title: jakubJankiewiczTitle}, s.entries[i])
+}
+
+func (s *BlogsListTestSuite) TestBlogsListKeepsEveryEarlierEntryNextToJakubJankiewicz() {
+	s.indexOnHostOf(jakubJankiewiczPage)
+
+	byPage := make(map[domain.URL]blogsListEntry, len(s.entries))
+	for _, entry := range s.entries {
+		byPage[s.parse(entry.URL)] = entry
+	}
+	for _, want := range blogsListedBefore(jakubJankiewiczPage) {
+		got, ok := byPage[s.parse(want.URL)]
+		if s.Truef(ok, "the earlier entry %s is gone", want.URL) {
+			s.Equal(want, got)
+		}
+	}
+}
+
+func (s *BlogsListTestSuite) TestBlogsListAppendsJakubJankiewiczAfterTheEarlierEntriesInOrder() {
+	jakub := s.indexOnHostOf(jakubJankiewiczPage)
+
+	position := make(map[domain.URL]int, len(s.entries))
+	for i, entry := range s.entries {
+		position[s.parse(entry.URL)] = i
+	}
+	previous := -1
+	for _, want := range blogsListedBefore(jakubJankiewiczPage) {
+		i, ok := position[s.parse(want.URL)]
+		s.Require().Truef(ok, "the earlier entry %s is gone", want.URL)
+		s.Greaterf(i, previous, "the earlier entry %s moved", want.URL)
+		previous = i
+	}
+	s.Greater(jakub, previous, "Jakub T. Jankiewicz must come after every earlier entry")
+}
+
+func (s *BlogsListTestSuite) TestBlogsListGivesJakubJankiewiczNoPageOrFeedOfAnotherEntry() {
+	jakub := s.indexOnHostOf(jakubJankiewiczPage)
+	page, feed := s.parse(jakubJankiewiczPage), s.parse(jakubJankiewiczFeed)
+
+	for i, entry := range s.entries {
+		if i == jakub {
+			continue
+		}
+		s.NotEqualf(page, s.parse(entry.URL), "entry %d has the page of Jakub T. Jankiewicz", i+1)
+		s.NotEqualf(feed, s.parse(entry.Feed), "entry %d has the feed of Jakub T. Jankiewicz", i+1)
+	}
+}
+
+func (s *BlogsListTestSuite) TestBlogsListWithJakubJankiewiczIsAValidStrictImportFile() {
+	s.indexOnHostOf(jakubJankiewiczPage)
 
 	s.assertEveryURLParses()
 }
@@ -493,6 +564,30 @@ func (s *BlogsListImportTestSuite) TestImportDryRunOntoEveryEarlierBlogAddsOnlyM
 		}
 	}
 	s.Equal([]string{moritzPlassnigAdd}, adds, out)
+	s.NotContains(out, "~ change")
+	s.NotContains(out, "- remove")
+	s.Equal(len(board), s.CountRows("source"))
+}
+
+func (s *BlogsListImportTestSuite) TestImportDryRunOntoEveryEarlierBlogAddsOnlyJakubJankiewicz() {
+	jakub, err := domain.ParseURL(jakubJankiewiczPage)
+	s.Require().NoError(err)
+	board := slices.DeleteFunc(readBlogsList(s.Require()), func(entry blogsListEntry) bool {
+		page, err := domain.ParseURL(entry.URL)
+		s.Require().NoError(err)
+		return page.SameSiteAs(jakub)
+	})
+	s.insertSources(board)
+
+	out := s.dryRunImport()
+
+	var adds []string
+	for line := range strings.Lines(out) {
+		if strings.HasPrefix(line, "+ add ") {
+			adds = append(adds, strings.TrimSuffix(line, "\n"))
+		}
+	}
+	s.Equal([]string{jakubJankiewiczAdd}, adds, out)
 	s.NotContains(out, "~ change")
 	s.NotContains(out, "- remove")
 	s.Equal(len(board), s.CountRows("source"))
