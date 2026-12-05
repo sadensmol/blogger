@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Hacker News</title>
+    <link>https://news.ycombinator.com/</link>
+    <description>Links for the intellectual and/or curious.</description>
+    <item>
+      <title>A story about databases</title>
+      <link>https://blog.example.com/posts/databases</link>
+      <pubDate>Sat, 05 Dec 2026 10:00:00 +0000</pubDate>
+      <comments>https://news.ycombinator.com/item?id=46100001</comments>
+      <description><![CDATA[<a href="https://news.ycombinator.com/item?id=46100001">Comments</a>]]></description>
+    </item>
+    <item>
+      <title>Ask HN: How do you read papers?</title>
+      <link>https://news.ycombinator.com/item?id=46100002</link>
+      <pubDate>Sat, 05 Dec 2026 09:30:00 +0000</pubDate>
+      <comments>https://news.ycombinator.com/item?id=46100002</comments>
+      <description><![CDATA[<a href="https://news.ycombinator.com/item?id=46100002">Comments</a>]]></description>
+    </item>
+    <item>
+      <title>A story about compilers</title>
+      <link>https://example.org/2026/12/compilers</link>
+      <pubDate>Sat, 05 Dec 2026 09:00:00 +0000</pubDate>
+      <comments>https://news.ycombinator.com/item?id=46100003</comments>
+      <description><![CDATA[<a href="https://news.ycombinator.com/item?id=46100003">Comments</a>]]></description>
+    </item>
+  </channel>
+</rss>

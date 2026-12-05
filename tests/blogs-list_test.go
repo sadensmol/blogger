@@ -38,6 +38,11 @@ const (
 	jakubJankiewiczFeed  = "https://jakub.jankiewicz.org/blog/rss.xml"
 	jakubJankiewiczTitle = "Jakub T. Jankiewicz"
 	jakubJankiewiczAdd   = "+ add     https://jakub.jankiewicz.org/blog (feed https://jakub.jankiewicz.org/blog/rss.xml)"
+
+	hackerNewsPage  = "https://news.ycombinator.com/"
+	hackerNewsFeed  = "https://news.ycombinator.com/rss"
+	hackerNewsTitle = "Hacker News"
+	hackerNewsAdd   = "+ add     https://news.ycombinator.com/ (feed https://news.ycombinator.com/rss)"
 )
 
 type blogsListFile struct {
@@ -175,6 +180,7 @@ var newBlogs = []blogsListEntry{
 	{Title: "AWS What's New", URL: "https://aws.amazon.com/new", Feed: "https://aws.amazon.com/about-aws/whats-new/recent/feed/"},
 	{Title: "Moritz Plassnig", URL: "https://moritzplassnig.com", Feed: "https://moritzplassnig.com/rss/"},
 	{Title: "Jakub T. Jankiewicz", URL: "https://jakub.jankiewicz.org/blog/", Feed: "https://jakub.jankiewicz.org/blog/rss.xml"},
+	{Title: "Hacker News", URL: "https://news.ycombinator.com/", Feed: "https://news.ycombinator.com/rss"},
 }
 
 type BlogsListTestSuite struct {
@@ -471,6 +477,63 @@ func (s *BlogsListTestSuite) TestBlogsListWithJakubJankiewiczIsAValidStrictImpor
 	s.assertEveryURLParses()
 }
 
+func (s *BlogsListTestSuite) TestBlogsListHoldsHackerNewsOnce() {
+	i := s.indexOnHostOf(hackerNewsPage)
+
+	s.Equal(blogsListEntry{URL: hackerNewsPage, Feed: hackerNewsFeed, Title: hackerNewsTitle}, s.entries[i])
+}
+
+func (s *BlogsListTestSuite) TestBlogsListKeepsEveryEarlierEntryNextToHackerNews() {
+	s.indexOnHostOf(hackerNewsPage)
+
+	byPage := make(map[domain.URL]blogsListEntry, len(s.entries))
+	for _, entry := range s.entries {
+		byPage[s.parse(entry.URL)] = entry
+	}
+	for _, want := range blogsListedBefore(hackerNewsPage) {
+		got, ok := byPage[s.parse(want.URL)]
+		if s.Truef(ok, "the earlier entry %s is gone", want.URL) {
+			s.Equal(want, got)
+		}
+	}
+}
+
+func (s *BlogsListTestSuite) TestBlogsListAppendsHackerNewsAfterTheEarlierEntriesInOrder() {
+	hackerNews := s.indexOnHostOf(hackerNewsPage)
+
+	position := make(map[domain.URL]int, len(s.entries))
+	for i, entry := range s.entries {
+		position[s.parse(entry.URL)] = i
+	}
+	previous := -1
+	for _, want := range blogsListedBefore(hackerNewsPage) {
+		i, ok := position[s.parse(want.URL)]
+		s.Require().Truef(ok, "the earlier entry %s is gone", want.URL)
+		s.Greaterf(i, previous, "the earlier entry %s moved", want.URL)
+		previous = i
+	}
+	s.Greater(hackerNews, previous, "Hacker News must come after every earlier entry")
+}
+
+func (s *BlogsListTestSuite) TestBlogsListGivesHackerNewsNoPageOrFeedOfAnotherEntry() {
+	hackerNews := s.indexOnHostOf(hackerNewsPage)
+	page, feed := s.parse(hackerNewsPage), s.parse(hackerNewsFeed)
+
+	for i, entry := range s.entries {
+		if i == hackerNews {
+			continue
+		}
+		s.NotEqualf(page, s.parse(entry.URL), "entry %d has the page of Hacker News", i+1)
+		s.NotEqualf(feed, s.parse(entry.Feed), "entry %d has the feed of Hacker News", i+1)
+	}
+}
+
+func (s *BlogsListTestSuite) TestBlogsListWithHackerNewsIsAValidStrictImportFile() {
+	s.indexOnHostOf(hackerNewsPage)
+
+	s.assertEveryURLParses()
+}
+
 type BlogsListImportTestSuite struct {
 	tests.Suite
 
@@ -588,6 +651,30 @@ func (s *BlogsListImportTestSuite) TestImportDryRunOntoEveryEarlierBlogAddsOnlyJ
 		}
 	}
 	s.Equal([]string{jakubJankiewiczAdd}, adds, out)
+	s.NotContains(out, "~ change")
+	s.NotContains(out, "- remove")
+	s.Equal(len(board), s.CountRows("source"))
+}
+
+func (s *BlogsListImportTestSuite) TestImportDryRunOntoEveryEarlierBlogAddsOnlyHackerNews() {
+	hackerNews, err := domain.ParseURL(hackerNewsPage)
+	s.Require().NoError(err)
+	board := slices.DeleteFunc(readBlogsList(s.Require()), func(entry blogsListEntry) bool {
+		page, err := domain.ParseURL(entry.URL)
+		s.Require().NoError(err)
+		return page.SameSiteAs(hackerNews)
+	})
+	s.insertSources(board)
+
+	out := s.dryRunImport()
+
+	var adds []string
+	for line := range strings.Lines(out) {
+		if strings.HasPrefix(line, "+ add ") {
+			adds = append(adds, strings.TrimSuffix(line, "\n"))
+		}
+	}
+	s.Equal([]string{hackerNewsAdd}, adds, out)
 	s.NotContains(out, "~ change")
 	s.NotContains(out, "- remove")
 	s.Equal(len(board), s.CountRows("source"))

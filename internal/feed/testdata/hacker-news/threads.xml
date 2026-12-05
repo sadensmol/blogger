@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Hacker News</title>
+    <link>https://news.ycombinator.com/</link>
+    <description>Links for the intellectual and/or curious.</description>
+    <item>
+      <title>Ask HN: What are you working on?</title>
+      <link>https://news.ycombinator.com/item?id=46100011</link>
+      <comments>https://news.ycombinator.com/item?id=46100011</comments>
+    </item>
+    <item>
+      <title>Show HN: A text-only post</title>
+      <link>http://news.ycombinator.com/item?id=46100012</link>
+      <comments>https://news.ycombinator.com/item?id=46100012</comments>
+    </item>
+    <item>
+      <title>Launch HN: A thread with a fragment</title>
+      <link>https://news.ycombinator.com/item?id=46100013#46100020</link>
+      <comments>https://news.ycombinator.com/item?id=46100013</comments>
+    </item>
+    <item>
+      <title>The one story with an article</title>
+      <link>https://blog.example.com/posts/the-one</link>
+      <comments>https://news.ycombinator.com/item?id=46100014</comments>
+    </item>
+  </channel>
+</rss>
