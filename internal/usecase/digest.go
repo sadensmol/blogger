@@ -219,7 +219,7 @@ func (d *Digest) postPick(ctx context.Context, runID domain.RunID, a domain.Arti
 		return fmt.Errorf("cannot reserve the post of article %d: %w", a.ID, err)
 	}
 
-	ts, channelID, err := d.poster.Pick(ctx, a, pick)
+	ts, channelID, err := d.poster.Pick(ctx, a, pick, false)
 	// a ts with an error means the message is in slack and only a reaction failed
 	if err != nil && ts == "" {
 		if !slackpost.NotPosted(err) {

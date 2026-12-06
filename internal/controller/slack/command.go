@@ -61,6 +61,7 @@ type HandlerData struct {
 	Jobs               *usecase.Jobs
 	Suggest            *usecase.Suggest
 	Sources            *service.Source
+	Articles           *service.Articles
 	Votes              *service.Votes
 	Poster             *slackpost.Poster
 	ChannelID, OwnerID string
@@ -71,6 +72,7 @@ type Handler struct {
 	jobs       *usecase.Jobs
 	suggest    *usecase.Suggest
 	sources    *service.Source
+	articles   *service.Articles
 	votes      *service.Votes
 	poster     *slackpost.Poster
 	channelID  string
@@ -84,6 +86,7 @@ func NewHandler(d HandlerData) *Handler {
 		jobs:       d.Jobs,
 		suggest:    d.Suggest,
 		sources:    d.Sources,
+		articles:   d.Articles,
 		votes:      d.Votes,
 		poster:     d.Poster,
 		channelID:  d.ChannelID,

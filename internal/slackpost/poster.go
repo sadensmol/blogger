@@ -16,6 +16,7 @@ import (
 
 const (
 	AddBlogAction  = "add-blog"
+	AddArticleBlogAction = "add-article-blog"
 	proposalsTitle = "Blogs you may like"
 	addButtonText  = "+ Add"
 	addedText      = "Added ✓"
@@ -49,7 +50,7 @@ func (p *Poster) Text(ctx context.Context, text string) error {
 	return nil
 }
 
-func (p *Poster) Pick(ctx context.Context, a domain.Article, pk domain.Pick) (string, string, error) {
+func (p *Poster) Pick(ctx context.Context, a domain.Article, pk domain.Pick, addBlog bool) (string, string, error) {
 	if !strings.HasPrefix(string(a.URL), "http://") && !strings.HasPrefix(string(a.URL), "https://") {
 		return "", "", fmt.Errorf("cannot post pick %q: url scheme must be http or https", a.URL)
 	}

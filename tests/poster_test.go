@@ -50,7 +50,7 @@ func (s *PosterTestSuite) article(title string) domain.Article {
 }
 
 func (s *PosterTestSuite) TestPickPostsLinkAndAddsBothReactions() {
-	ts, channel, err := s.poster.Pick(s.T().Context(), s.article(posterTitle), domain.Pick{Description: "About a thing", Reason: posterReason})
+	ts, channel, err := s.poster.Pick(s.T().Context(), s.article(posterTitle), domain.Pick{Description: "About a thing", Reason: posterReason}, false)
 
 	s.Require().NoError(err)
 	s.Equal("1.000100", ts)
@@ -66,14 +66,14 @@ func (s *PosterTestSuite) TestPickLinksTheSourceToTheBlogPage() {
 	article := s.article(posterTitle)
 	article.SourceURL = blogPage
 
-	_, _, err := s.poster.Pick(s.T().Context(), article, domain.Pick{Description: "d", Reason: posterReason})
+	_, _, err := s.poster.Pick(s.T().Context(), article, domain.Pick{Description: "d", Reason: posterReason}, false)
 
 	s.Require().NoError(err)
 	s.Contains(s.fake.Posted()[0], fmt.Sprintf("_<%s|%s> · %s_", blogPage, posterSource, posterReason))
 }
 
 func (s *PosterTestSuite) TestPickEscapesTitle() {
-	_, _, err := s.poster.Pick(s.T().Context(), s.article("A <b> & C"), domain.Pick{Description: "d", Reason: "r"})
+	_, _, err := s.poster.Pick(s.T().Context(), s.article("A <b> & C"), domain.Pick{Description: "d", Reason: "r"}, false)
 
 	s.Require().NoError(err)
 	s.Contains(s.fake.Posted()[0], "A &lt;b&gt; &amp; C")
@@ -83,7 +83,7 @@ func (s *PosterTestSuite) TestPickEndsWithThemesLine() {
 	article := s.article(posterTitle)
 	article.Tags = []domain.Tag{"go", "sqlite"}
 
-	_, _, err := s.poster.Pick(s.T().Context(), article, domain.Pick{Description: "d", Reason: posterReason})
+	_, _, err := s.poster.Pick(s.T().Context(), article, domain.Pick{Description: "d", Reason: posterReason}, false)
 
 	s.Require().NoError(err)
 	s.Equal(fmt.Sprintf("*<%s|%s>*\nd\n_%s · %s_\nThemes: go, sqlite", posterURL, posterTitle, posterSource, posterReason), s.fake.Posted()[0])
@@ -93,7 +93,7 @@ func (s *PosterTestSuite) TestPickEscapesThemes() {
 	article := s.article(posterTitle)
 	article.Tags = []domain.Tag{"q&a", "<!channel>"}
 
-	_, _, err := s.poster.Pick(s.T().Context(), article, domain.Pick{Description: "d", Reason: posterReason})
+	_, _, err := s.poster.Pick(s.T().Context(), article, domain.Pick{Description: "d", Reason: posterReason}, false)
 
 	s.Require().NoError(err)
 	lines := strings.Split(s.fake.Posted()[0], "\n")
@@ -101,7 +101,7 @@ func (s *PosterTestSuite) TestPickEscapesThemes() {
 }
 
 func (s *PosterTestSuite) TestPickWithoutTagsHasNoThemesLine() {
-	_, _, err := s.poster.Pick(s.T().Context(), s.article(posterTitle), domain.Pick{Description: "d", Reason: posterReason})
+	_, _, err := s.poster.Pick(s.T().Context(), s.article(posterTitle), domain.Pick{Description: "d", Reason: posterReason}, false)
 
 	s.Require().NoError(err)
 	s.Equal(fmt.Sprintf("*<%s|%s>*\nd\n_%s · %s_", posterURL, posterTitle, posterSource, posterReason), s.fake.Posted()[0])
@@ -136,7 +136,7 @@ func (s *PosterTestSuite) TestTextFailsWhenSlackFails() {
 func (s *PosterTestSuite) TestPickEscapesSourceDescriptionAndReason() {
 	a := domain.Article{URL: posterURL, Title: posterTitle, SourceTitle: "<!channel>"}
 
-	_, _, err := s.poster.Pick(s.T().Context(), a, domain.Pick{Description: "<!here> & more", Reason: "<@U123>"})
+	_, _, err := s.poster.Pick(s.T().Context(), a, domain.Pick{Description: "<!here> & more", Reason: "<@U123>"}, false)
 
 	s.Require().NoError(err)
 	text := s.fake.Posted()[0]
@@ -151,7 +151,7 @@ func (s *PosterTestSuite) TestPickEscapesSourceDescriptionAndReason() {
 func (s *PosterTestSuite) TestPickKeepsUrlInsideItsLink() {
 	a := domain.Article{URL: "https://example.com/a|b>c d?x=1&y=2", Title: posterTitle, SourceTitle: posterSource}
 
-	_, _, err := s.poster.Pick(s.T().Context(), a, domain.Pick{Description: "d", Reason: "r"})
+	_, _, err := s.poster.Pick(s.T().Context(), a, domain.Pick{Description: "d", Reason: "r"}, false)
 
 	s.Require().NoError(err)
 	s.Contains(s.fake.Posted()[0], "*<https://example.com/a%7Cb&gt;c%20d?x=1&amp;y=2|First post>*")
@@ -160,7 +160,7 @@ func (s *PosterTestSuite) TestPickKeepsUrlInsideItsLink() {
 func (s *PosterTestSuite) TestPickRefusesNonHttpUrl() {
 	a := domain.Article{URL: "javascript:alert(1)", Title: posterTitle, SourceTitle: posterSource}
 
-	_, _, err := s.poster.Pick(s.T().Context(), a, domain.Pick{Description: "d", Reason: "r"})
+	_, _, err := s.poster.Pick(s.T().Context(), a, domain.Pick{Description: "d", Reason: "r"}, false)
 
 	s.Require().Error(err)
 	s.Empty(s.fake.Posted())
@@ -169,7 +169,7 @@ func (s *PosterTestSuite) TestPickRefusesNonHttpUrl() {
 func (s *PosterTestSuite) TestPickReturnsPostWhenReactionFails() {
 	s.fake.FailMethod = "reactions.add"
 
-	ts, channel, err := s.poster.Pick(s.T().Context(), s.article(posterTitle), domain.Pick{Description: "d", Reason: "r"})
+	ts, channel, err := s.poster.Pick(s.T().Context(), s.article(posterTitle), domain.Pick{Description: "d", Reason: "r"}, false)
 
 	s.Require().Error(err)
 	s.Equal("1.000100", ts)

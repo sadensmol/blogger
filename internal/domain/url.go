@@ -64,6 +64,14 @@ func (u URL) SameSiteAs(other URL) bool {
 		strings.TrimPrefix(strings.ToLower(a.Hostname()), "www.") == strings.TrimPrefix(strings.ToLower(b.Hostname()), "www.")
 }
 
+func (u URL) SameBlogAs(other URL) bool {
+	return false
+}
+
+func (u URL) PlatformBlogPage() (URL, bool) {
+	return "", false
+}
+
 func (u URL) IsHackerNewsThread() bool {
 	parsed, err := url.Parse(string(u))
 	return err == nil && strings.EqualFold(parsed.Hostname(), "news.ycombinator.com") && strings.TrimSuffix(parsed.Path, "/") == "/item"

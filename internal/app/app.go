@@ -228,6 +228,7 @@ func Serve(ctx context.Context, cfg config.Serve, version string) error {
 		Jobs:       jobs,
 		Suggest:    suggest,
 		Sources:    sources,
+		Articles:   articles,
 		Votes:      votes,
 		Poster:     poster,
 		ChannelID:  cfg.SlackChannelID,

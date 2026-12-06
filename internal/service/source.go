@@ -67,6 +67,10 @@ func (s *Source) Add(ctx context.Context, rawURL string) (domain.Source, error) 
 	})
 }
 
+func (s *Source) AddBlogOf(ctx context.Context, articleURL domain.URL) (domain.Source, error) {
+	return domain.Source{}, nil
+}
+
 // ReadableFeed returns the feed to keep for a blog: feedURL when it has items, else none when the blog page
 // lists at least three articles. It is ErrNotFound when the blog cannot be read either way.
 func (s *Source) ReadableFeed(ctx context.Context, pageURL, feedURL domain.URL) (domain.URL, error) {
