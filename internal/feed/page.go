@@ -236,7 +236,6 @@ func pageNumber(target domain.URL) (int, bool) {
 
 // sortLinks takes as articles the links under the blog's folder. When there are none, it takes the links of a
 // folder above the blog's that the page links at least three times: a topic page can list posts of the whole blog.
-// A site's root page has no folder of its own: it takes the links of any folder that it links at least three times.
 // The other links of the site are unclear. Links to the blog's own page or the folders above it, listings,
 // pagination, feeds and files are dropped.
 func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, []domain.PageLink) {
@@ -246,7 +245,7 @@ func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, 
 	}
 	blogPath := strings.TrimSuffix(blog.Path, "/")
 	folder := blogPath
-	if folder != "" && strings.Contains(path.Base(folder), ".") {
+	if strings.Contains(path.Base(folder), ".") {
 		folder = strings.TrimSuffix(path.Dir(folder), "/")
 	}
 	site := &url.URL{Host: blog.Host, Path: folder}
@@ -268,15 +267,13 @@ func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, 
 		}
 		unclear = append(unclear, link)
 	}
-	if len(articles) > 0 {
+	if len(articles) > 0 || folder == "" {
 		return articles, unclear
 	}
 
 	byParent := map[string]int{}
 	for _, link := range unclear {
-		parent := linkParent(link.URL)
-		if folder == "" && parent != "/" && parent != "." && parent != "" ||
-			folder != "" && parent != "" && strings.HasPrefix(folder, fmt.Sprintf("%s/", parent)) {
+		if parent := linkParent(link.URL); parent != "" && strings.HasPrefix(folder, fmt.Sprintf("%s/", parent)) {
 			byParent[parent]++
 		}
 	}
@@ -289,6 +286,23 @@ func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, 
 		rest = append(rest, link)
 	}
 	return articles, rest
+}
+
+// FolderArticles takes the links of a folder below the site root that the links name at least three times. On a site's
+// root page, which has no blog folder that its posts fall under, such a folder holds the posts.
+func FolderArticles(links []domain.PageLink) []domain.PageLink {
+	byParent := map[string]int{}
+	for _, link := range links {
+		byParent[linkParent(link.URL)]++
+	}
+	var articles []domain.PageLink
+	for _, link := range links {
+		parent := linkParent(link.URL)
+		if parent != "" && parent != "/" && parent != "." && byParent[parent] >= minSiblingLinks {
+			articles = append(articles, link)
+		}
+	}
+	return articles
 }
 
 func linkParent(link domain.URL) string {
