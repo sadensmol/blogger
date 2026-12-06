@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Example Blog</title>
+    <link>https://example.com/</link>
+    <description>Posts</description>
+    <item>
+      <title>Item five</title>
+      <link>https://example.com/item?id=5</link>
+    </item>
+    <item>
+      <title>Newest on Hacker News</title>
+      <link>https://news.ycombinator.com/newest</link>
+    </item>
+    <item>
+      <title>A thread on Hacker News</title>
+      <link>https://news.ycombinator.com/item?id=5</link>
+    </item>
+    <item>
+      <title>Y Combinator blog post</title>
+      <link>https://www.ycombinator.com/blog/x</link>
+    </item>
+  </channel>
+</rss>

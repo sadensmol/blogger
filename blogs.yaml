@@ -305,6 +305,9 @@ sources:
   - url: https://jakub.jankiewicz.org/blog/
     feed: https://jakub.jankiewicz.org/blog/rss.xml
     title: Jakub T. Jankiewicz
+  - url: https://news.ycombinator.com/
+    feed: https://news.ycombinator.com/rss
+    title: Hacker News
 
 # Same feed as https://stripe.dev/blog (https://stripe.dev/blog/feed), so not listed twice:
 #   https://stripe.dev/blog/topic/engineering

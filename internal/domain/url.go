@@ -64,6 +64,11 @@ func (u URL) SameSiteAs(other URL) bool {
 		strings.TrimPrefix(strings.ToLower(a.Hostname()), "www.") == strings.TrimPrefix(strings.ToLower(b.Hostname()), "www.")
 }
 
+func (u URL) IsHackerNewsThread() bool {
+	parsed, err := url.Parse(string(u))
+	return err == nil && strings.EqualFold(parsed.Hostname(), "news.ycombinator.com") && strings.TrimSuffix(parsed.Path, "/") == "/item"
+}
+
 // WithOriginOf gives u the scheme and host of other when both are on one site: the same article under http or www
 // is one url. A url of another host stays as it is.
 func (u URL) WithOriginOf(other URL) URL {
