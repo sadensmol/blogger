@@ -167,6 +167,7 @@ Check the log: `H 'timeout 20 docker logs --tail 50 blogger'`. Look for `blogger
 ## 8. The blog list
 
 - **A blog is its page.** Each entry has `url`: the page that lists the blog's posts, for example `https://mitchellh.com/writing`. `feed` is optional. The bot finds posts in the feed and on the page (and its next pages). Slack links to this page.
+- **Hacker News.** The list reads the Hacker News front-page feed. The bot keeps each story's original article and skips the stories that link only to their discussion thread, such as "Ask HN".
 - **First import.** `blogs.yaml` holds a starter list. Edit it, then load it. Locally:
 
   ```bash

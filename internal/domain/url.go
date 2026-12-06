@@ -65,7 +65,8 @@ func (u URL) SameSiteAs(other URL) bool {
 }
 
 func (u URL) IsHackerNewsThread() bool {
-	return false
+	parsed, err := url.Parse(string(u))
+	return err == nil && strings.EqualFold(parsed.Hostname(), "news.ycombinator.com") && strings.TrimSuffix(parsed.Path, "/") == "/item"
 }
 
 // WithOriginOf gives u the scheme and host of other when both are on one site: the same article under http or www

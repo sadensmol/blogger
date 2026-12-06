@@ -303,6 +303,10 @@ func (c *Client) items(ctx context.Context, feedURL domain.URL, parsed *gofeed.F
 			log.Ctx(ctx).Debug().Err(err).Msgf("skipping item %q of feed %s", entry.Title, feedURL)
 			continue
 		}
+		if itemURL.IsHackerNewsThread() {
+			log.Ctx(ctx).Debug().Msgf("skipping item %q of feed %s: it links to a discussion thread, not an article", entry.Title, feedURL)
+			continue
+		}
 
 		description := entry.Description
 		if description == "" {
