@@ -39,6 +39,7 @@ Use two Slack apps. Two Socket Mode connections of one app split the events. The
 
 - **In Slack.** Use `/blogs list`, `/blogs add <url>`, `/blogs remove <id|url>`, `/blogs pause <id|url>` and `/blogs resume <id|url>`.
 - **Suggestions.** Use `/discover`. The bot searches the web for blogs like the ones you vote up. It posts up to 10 blogs with a working feed or with at least 3 articles on their page, each with a short description, a link and a **+ Add** button. Click **+ Add** to add the blog as active. Only your clicks count.
+- **Blogs of aggregators.** A digest post of an article from another blog, such as a Hacker News story, has a **+ Add blog** button. Click it to add the article's own blog. A blog that is already in the list is skipped.
 - **In Claude Code.** The skill `manage-blogs` (`.claude/skills/manage-blogs/SKILL.md`) lists, adds, removes, pauses and resumes blogs. It also shows and changes the interest notes. It works on the board and in local test mode.
 - The bot never changes `## My notes`. Change the notes only through Claude Code on the Mac.
 

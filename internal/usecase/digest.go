@@ -197,6 +197,10 @@ func (d *Digest) digest(ctx context.Context, kind domain.RunKind, runID domain.R
 		return backend, nil
 	}
 
+	listed, err := d.sources.List(ctx)
+	if err != nil {
+		return backend, fmt.Errorf("cannot list blogs before the posts: %w", err)
+	}
 	if err := d.poster.Text(ctx, d.header(kind, len(picks))); err != nil {
 		return backend, fmt.Errorf("cannot post the digest header: %w", err)
 	}
@@ -205,21 +209,30 @@ func (d *Digest) digest(ctx context.Context, kind domain.RunKind, runID domain.R
 		articles[a.URL] = a
 	}
 	for i, pick := range picks {
-		if err := d.postPick(ctx, runID, articles[pick.URL], pick); err != nil {
+		a := articles[pick.URL]
+		if err := d.postPick(ctx, postPickData{RunID: runID, Article: a, Pick: pick, AddBlog: a.OnUnlistedBlog(listed)}); err != nil {
 			return backend, fmt.Errorf("cannot post pick %d of %d: %w", i+1, len(picks), err)
 		}
 	}
 	return backend, nil
 }
 
+type postPickData struct {
+	RunID   domain.RunID
+	Article domain.Article
+	Pick    domain.Pick
+	AddBlog bool // the post offers to add the article's blog
+}
+
 // postPick stores the post before it posts: an article that may be in slack counts as posted, so it repeats only when due.
-func (d *Digest) postPick(ctx context.Context, runID domain.RunID, a domain.Article, pick domain.Pick) error {
-	postID, err := d.posts.Create(ctx, domain.Post{ArticleID: a.ID, RunID: runID, Pick: pick})
+func (d *Digest) postPick(ctx context.Context, p postPickData) error {
+	a, runID := p.Article, p.RunID
+	postID, err := d.posts.Create(ctx, domain.Post{ArticleID: a.ID, RunID: runID, Pick: p.Pick})
 	if err != nil {
 		return fmt.Errorf("cannot reserve the post of article %d: %w", a.ID, err)
 	}
 
-	ts, channelID, err := d.poster.Pick(ctx, a, pick, false)
+	ts, channelID, err := d.poster.Pick(ctx, a, p.Pick, p.AddBlog)
 	// a ts with an error means the message is in slack and only a reaction failed
 	if err != nil && ts == "" {
 		if !slackpost.NotPosted(err) {
@@ -239,7 +252,7 @@ func (d *Digest) postPick(ctx context.Context, runID domain.RunID, a domain.Arti
 	}
 	log.Ctx(ctx).Info().Msgf("run %d posted article %d as post %d (%s %s)", runID, a.ID, postID, channelID, ts)
 	// an article the tag job missed takes its pick topics as tags, so votes on this post count for themes
-	if err := d.articles.CreateTagsIfUntagged(context.WithoutCancel(ctx), a.ID, domain.ParseTags(pick.Topics)); err != nil {
+	if err := d.articles.CreateTagsIfUntagged(context.WithoutCancel(ctx), a.ID, domain.ParseTags(p.Pick.Topics)); err != nil {
 		log.Ctx(ctx).Warn().Err(err).Msgf("votes on post %d count for no theme until article %d is tagged", postID, a.ID)
 	}
 	return nil

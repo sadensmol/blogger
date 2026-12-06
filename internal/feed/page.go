@@ -236,6 +236,7 @@ func pageNumber(target domain.URL) (int, bool) {
 
 // sortLinks takes as articles the links under the blog's folder. When there are none, it takes the links of a
 // folder above the blog's that the page links at least three times: a topic page can list posts of the whole blog.
+// A site's root page has no folder of its own: it takes the links of any folder that it links at least three times.
 // The other links of the site are unclear. Links to the blog's own page or the folders above it, listings,
 // pagination, feeds and files are dropped.
 func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, []domain.PageLink) {
@@ -245,7 +246,7 @@ func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, 
 	}
 	blogPath := strings.TrimSuffix(blog.Path, "/")
 	folder := blogPath
-	if strings.Contains(path.Base(folder), ".") {
+	if folder != "" && strings.Contains(path.Base(folder), ".") {
 		folder = strings.TrimSuffix(path.Dir(folder), "/")
 	}
 	site := &url.URL{Host: blog.Host, Path: folder}
@@ -267,13 +268,15 @@ func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, 
 		}
 		unclear = append(unclear, link)
 	}
-	if len(articles) > 0 || folder == "" {
+	if len(articles) > 0 {
 		return articles, unclear
 	}
 
 	byParent := map[string]int{}
 	for _, link := range unclear {
-		if parent := linkParent(link.URL); parent != "" && strings.HasPrefix(folder, fmt.Sprintf("%s/", parent)) {
+		parent := linkParent(link.URL)
+		if folder == "" && parent != "/" && parent != "." && parent != "" ||
+			folder != "" && parent != "" && strings.HasPrefix(folder, fmt.Sprintf("%s/", parent)) {
 			byParent[parent]++
 		}
 	}

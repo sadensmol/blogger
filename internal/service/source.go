@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -67,8 +68,30 @@ func (s *Source) Add(ctx context.Context, rawURL string) (domain.Source, error) 
 	})
 }
 
+// AddBlogOf adds the blog of an article. A medium.com article adds its blog page. Any other article adds the blog
+// of the feed its page names, else of a feed at a common path of its site; without a feed, the root of its site.
 func (s *Source) AddBlogOf(ctx context.Context, articleURL domain.URL) (domain.Source, error) {
-	return domain.Source{}, nil
+	if page, ok := articleURL.PlatformBlogPage(); ok {
+		return s.Add(ctx, string(page))
+	}
+	info, err := s.feeds.Resolve(ctx, articleURL)
+	switch {
+	case err == nil:
+		return s.Create(ctx, domain.Source{
+			SiteURL: info.SiteURL,
+			FeedURL: info.FeedURL,
+			Title:   cmp.Or(info.Title, string(info.SiteURL)),
+			Status:  domain.SourceActive,
+			Origin:  domain.OriginUser,
+		})
+	case !errors.Is(err, domain.ErrNotFound):
+		return domain.Source{}, fmt.Errorf("cannot add the blog of %s: %w", articleURL, err)
+	}
+	parsed, err := url.Parse(string(articleURL))
+	if err != nil {
+		return domain.Source{}, fmt.Errorf("cannot add the blog of %s: %w", articleURL, err)
+	}
+	return s.Add(ctx, fmt.Sprintf("%s://%s/", parsed.Scheme, parsed.Host))
 }
 
 // ReadableFeed returns the feed to keep for a blog: feedURL when it has items, else none when the blog page

@@ -176,6 +176,7 @@ Check the log: `H 'timeout 20 docker logs --tail 50 blogger'`. Look for `blogger
 
   In Docker: `H 'timeout 300 docker exec -i blogger blogger sources import --apply -' < blogs.yaml`. Without `--apply` the command only shows the changes.
 - **In Slack.** `/blogs list`, `/blogs add <url>`, `/blogs remove <id|url>`, `/blogs pause <id|url>`, `/blogs resume <id|url>`. Add a blog by the page that lists its posts. A blog without a feed is added when that page lists at least 3 articles.
+- **Blogs of aggregators.** A post of an article from another blog than the one it came from, such as a Hacker News story or a Medium post of another author, has a **+ Add blog** button. A click adds the article's own blog: the blog of the feed that the article page names, else the root page of its site when it lists at least 3 articles. On Medium the blog is `medium.com/<author or publication>`. A post of a blog already in the list has no button, and a click on such a blog adds nothing.
 - **Suggestions.** `/discover` searches the web for blogs that write about the themes you like. It posts up to 10 blogs, each with a **+ Add** button. It needs the `claude` or `codex` backend.
 - **In Claude Code.** The `manage-blogs` skill lists, adds and removes blogs and edits your interest notes (`## My notes`). It reaches the host through `BLOGGER_BOARD_HOST` or `~/.config/blogger/board-host`.
 
@@ -185,6 +186,7 @@ Check the log: `H 'timeout 20 docker logs --tail 50 blogger'`. Look for `blogger
 - Type `/show` for a digest now.
 - Every command answer ends with a small line that shows the LLM tokens the command used.
 - The bot gives each article up to 3 themes before it picks. A post shows them in a last `Themes:` line.
+- A post with **+ Add blog** comes from an aggregator. Click it to add the article's own blog (section 8). The bot answers only you.
 - Rate each post with 👍 or 👎. A vote counts for the themes of the article, not for its blog. The bot prefers articles on the themes you like. Votes never pause or promote a blog: use `/blogs pause` and `/blogs resume` for that.
 - An article you did not rate may come back after `BLOGGER_REPEAT_AFTER`, at most `BLOGGER_REPEAT_MAX` times. A rated article never comes back.
 - When the bot was off at digest time, or the digest failed, it posts the missed digest when it starts again.

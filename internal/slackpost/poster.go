@@ -20,6 +20,7 @@ const (
 	proposalsTitle = "Blogs you may like"
 	addButtonText  = "+ Add"
 	addedText      = "Added ✓"
+	addArticleBlogText = "+ Add blog"
 )
 
 var (
@@ -68,11 +69,15 @@ func (p *Poster) Pick(ctx context.Context, a domain.Article, pk domain.Pick, add
 		text = fmt.Sprintf("%s\nThemes: %s", text, strings.Join(themes, ", "))
 	}
 
-	channel, ts, err := p.api.PostMessageContext(ctx, p.channelID,
+	options := []slack.MsgOption{
 		slack.MsgOptionText(text, false),
 		slack.MsgOptionDisableLinkUnfurl(),
 		slack.MsgOptionDisableMediaUnfurl(),
-	)
+	}
+	if addBlog {
+		options = append(options, slack.MsgOptionBlocks(addArticleBlogBlocks(text, a.ID)...))
+	}
+	channel, ts, err := p.api.PostMessageContext(ctx, p.channelID, options...)
 	if err != nil {
 		return "", "", fmt.Errorf("cannot post pick %s to slack: %w", a.URL, err)
 	}
@@ -84,6 +89,17 @@ func (p *Poster) Pick(ctx context.Context, a domain.Article, pk domain.Pick, add
 		}
 	}
 	return ts, channel, nil
+}
+
+// addArticleBlogBlocks shows the pick text in sections, then the add button whose value is the article id.
+func addArticleBlogBlocks(text string, id domain.ArticleID) []slack.Block {
+	var blocks []slack.Block
+	for _, section := range sectionTexts(text) {
+		blocks = append(blocks, slack.NewSectionBlock(slack.NewTextBlockObject(slack.MarkdownType, section, false, false), nil, nil))
+	}
+	button := slack.NewButtonBlockElement(AddArticleBlogAction, strconv.FormatInt(int64(id), 10),
+		slack.NewTextBlockObject(slack.PlainTextType, addArticleBlogText, false, false))
+	return append(blocks, slack.NewActionBlock("", button))
 }
 
 // Proposals posts one message with an add button per blog; the button value is the proposal id.
