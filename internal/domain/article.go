@@ -20,6 +20,12 @@ type Article struct {
 	Tags        []Tag
 }
 
+// OnUnlistedBlog reports an article on another blog than its own and than every blog of listed.
+func (a Article) OnUnlistedBlog(listed []Source) bool {
+	return !a.URL.SameBlogAs(a.SourceURL) &&
+		!slices.ContainsFunc(listed, func(src Source) bool { return a.URL.SameBlogAs(src.SiteURL) })
+}
+
 // PageLink is a link on a blog page with its text.
 type PageLink struct {
 	URL  URL

@@ -167,7 +167,16 @@ func (c *Client) Resolve(ctx context.Context, pageURL domain.URL) (Info, error) 
 		return c.info(ctx, pageURL, parsed), nil
 	}
 
-	for _, candidate := range append(alternateLinks(pageURL, body), commonPathURLs(pageURL)...) {
+	return c.firstFeed(ctx, pageURL, append(alternateLinks(pageURL, body), commonPathURLs(pageURL)...))
+}
+
+// ResolveCommonPath looks for a feed only at the common feed paths of the site of siteURL; it reads no page.
+func (c *Client) ResolveCommonPath(ctx context.Context, siteURL domain.URL) (Info, error) {
+	return c.firstFeed(ctx, siteURL, commonPathURLs(siteURL))
+}
+
+func (c *Client) firstFeed(ctx context.Context, pageURL domain.URL, candidates []domain.URL) (Info, error) {
+	for _, candidate := range candidates {
 		parsed, err := c.fetchFeed(ctx, candidate)
 		if err != nil {
 			log.Ctx(ctx).Debug().Err(err).Msgf("feed candidate %s is not usable", candidate)

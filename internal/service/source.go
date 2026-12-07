@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -35,6 +36,12 @@ func (s *Source) Add(ctx context.Context, rawURL string) (domain.Source, error) 
 	if err != nil {
 		return domain.Source{}, fmt.Errorf("cannot add blog: %w", err)
 	}
+	return s.addPage(ctx, pageURL, false)
+}
+
+// addPage adds the blog of pageURL by the rules of Add. With siteRoot, a page without a feed also counts the links of
+// a folder that it links at least three times: the posts of a site whose root page lists them.
+func (s *Source) addPage(ctx context.Context, pageURL domain.URL, siteRoot bool) (domain.Source, error) {
 	info, err := s.feeds.Resolve(ctx, pageURL)
 	switch {
 	case err == nil:
@@ -56,8 +63,12 @@ func (s *Source) Add(ctx context.Context, rawURL string) (domain.Source, error) 
 	if err != nil {
 		return domain.Source{}, fmt.Errorf("cannot add blog %s: %w", pageURL, err)
 	}
-	if len(scan.Articles) < minPageArticles {
-		return domain.Source{}, fmt.Errorf("cannot add blog %s: no feed, and its page lists %d articles: %w", pageURL, len(scan.Articles), domain.ErrNotFound)
+	articles := len(scan.Articles)
+	if siteRoot {
+		articles += len(feed.FolderArticles(scan.Unclear))
+	}
+	if articles < minPageArticles {
+		return domain.Source{}, fmt.Errorf("cannot add blog %s: no feed, and its page lists %d articles: %w", pageURL, articles, domain.ErrNotFound)
 	}
 	return s.Create(ctx, domain.Source{
 		SiteURL: pageURL,
@@ -65,6 +76,40 @@ func (s *Source) Add(ctx context.Context, rawURL string) (domain.Source, error) 
 		Status:  domain.SourceActive,
 		Origin:  domain.OriginUser,
 	})
+}
+
+// AddBlogOf adds the blog of an article. A medium.com article adds its blog page. Any other article adds the blog
+// of the feed its page names, else of a feed at a common path of its site. Without a feed, or when the article page
+// cannot be read, it adds the root of its site.
+func (s *Source) AddBlogOf(ctx context.Context, articleURL domain.URL) (domain.Source, error) {
+	if page, ok := articleURL.PlatformBlogPage(); ok {
+		return s.Add(ctx, string(page))
+	}
+	info, err := s.feeds.Resolve(ctx, articleURL)
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+		// a page that refuses the bot or is gone still leaves the feeds and the posts of its site to find
+		log.Ctx(ctx).Debug().Err(err).Msgf("article %s cannot be read: trying the common feed paths of its site", articleURL)
+		info, err = s.feeds.ResolveCommonPath(ctx, articleURL)
+	}
+	if err == nil {
+		return s.Create(ctx, domain.Source{
+			SiteURL: info.SiteURL,
+			FeedURL: info.FeedURL,
+			Title:   cmp.Or(info.Title, string(info.SiteURL)),
+			Status:  domain.SourceActive,
+			Origin:  domain.OriginUser,
+		})
+	}
+	log.Ctx(ctx).Debug().Err(err).Msgf("no feed for article %s: trying the root of its site", articleURL)
+	parsed, err := url.Parse(string(articleURL))
+	if err != nil {
+		return domain.Source{}, fmt.Errorf("cannot add the blog of %s: %w", articleURL, err)
+	}
+	root, err := domain.ParseURL(fmt.Sprintf("%s://%s/", parsed.Scheme, parsed.Host))
+	if err != nil {
+		return domain.Source{}, fmt.Errorf("cannot add the blog of %s: %w", articleURL, err)
+	}
+	return s.addPage(ctx, root, true)
 }
 
 // ReadableFeed returns the feed to keep for a blog: feedURL when it has items, else none when the blog page

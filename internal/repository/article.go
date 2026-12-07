@@ -72,6 +72,23 @@ func (r *Article) ExistsByURL(ctx context.Context, u domain.URL) (bool, error) {
 	return exists, nil
 }
 
+func (r *Article) FindByID(ctx context.Context, id domain.ArticleID) (domain.Article, error) {
+	var row articleRow
+	err := r.db.QueryRowContext(ctx, `
+SELECT a.id, a.source_id, s.title, s.site_url, a.url, a.title, a.excerpt, a.published_at
+FROM article a
+JOIN source s ON s.id = a.source_id
+WHERE a.id = ?`, id,
+	).Scan(&row.id, &row.sourceID, &row.sourceTitle, &row.sourceURL, &row.url, &row.title, &row.excerpt, &row.publishedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.Article{}, fmt.Errorf("article %d: %w", id, domain.ErrNotFound)
+	}
+	if err != nil {
+		return domain.Article{}, fmt.Errorf("cannot find article %d: %w", id, err)
+	}
+	return repositoryArticle(row).toDomain()
+}
+
 func (r *Article) FindLatestURLBySource(ctx context.Context, id domain.SourceID) (domain.URL, error) {
 	var u string
 	err := r.db.QueryRowContext(ctx, `SELECT url FROM article WHERE source_id = ? ORDER BY id DESC LIMIT 1`, id).Scan(&u)

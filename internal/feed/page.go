@@ -288,6 +288,23 @@ func sortLinks(blogURL domain.URL, links []domain.PageLink) ([]domain.PageLink, 
 	return articles, rest
 }
 
+// FolderArticles takes the links of a folder below the site root that the links name at least three times. On a site's
+// root page, which has no blog folder that its posts fall under, such a folder holds the posts.
+func FolderArticles(links []domain.PageLink) []domain.PageLink {
+	byParent := map[string]int{}
+	for _, link := range links {
+		byParent[linkParent(link.URL)]++
+	}
+	var articles []domain.PageLink
+	for _, link := range links {
+		parent := linkParent(link.URL)
+		if parent != "" && parent != "/" && parent != "." && byParent[parent] >= minSiblingLinks {
+			articles = append(articles, link)
+		}
+	}
+	return articles
+}
+
 func linkParent(link domain.URL) string {
 	u, err := url.Parse(string(link))
 	if err != nil {

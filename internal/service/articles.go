@@ -179,6 +179,14 @@ func (a *Articles) RecentTitles(ctx context.Context, id domain.SourceID, limit i
 	return titles, nil
 }
 
+func (a *Articles) Find(ctx context.Context, id domain.ArticleID) (domain.Article, error) {
+	article, err := a.repo.FindByID(ctx, id)
+	if err != nil {
+		return domain.Article{}, fmt.Errorf("cannot read article: %w", err)
+	}
+	return article, nil
+}
+
 func (a *Articles) fetchAllFeeds(ctx context.Context) (int, error) {
 	sources, err := a.sources.ListActiveOrTrial(ctx)
 	if err != nil {

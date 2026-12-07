@@ -7,6 +7,8 @@ import (
 	"strings"
 )
 
+const mediumHost = "medium.com"
+
 type URL string
 
 func ParseURL(raw string) (URL, error) {
@@ -62,6 +64,31 @@ func (u URL) SameSiteAs(other URL) bool {
 	b, errB := url.Parse(string(other))
 	return errA == nil && errB == nil &&
 		strings.TrimPrefix(strings.ToLower(a.Hostname()), "www.") == strings.TrimPrefix(strings.ToLower(b.Hostname()), "www.")
+}
+
+// SameBlogAs reports whether u and other are on one blog: on one site and, on a platform of many blogs under one
+// host, under one blog page of it.
+func (u URL) SameBlogAs(other URL) bool {
+	if !u.SameSiteAs(other) {
+		return false
+	}
+	page, onPlatform := u.PlatformBlogPage()
+	otherPage, otherOnPlatform := other.PlatformBlogPage()
+	return onPlatform == otherOnPlatform && page == otherPage
+}
+
+// PlatformBlogPage gives the blog page of a link on medium.com, where the first path part names the blog:
+// an @author or a publication.
+func (u URL) PlatformBlogPage() (URL, bool) {
+	parsed, err := url.Parse(string(u))
+	if err != nil || strings.TrimPrefix(strings.ToLower(parsed.Hostname()), "www.") != mediumHost {
+		return "", false
+	}
+	part, _, _ := strings.Cut(strings.TrimPrefix(parsed.EscapedPath(), "/"), "/")
+	if part == "" {
+		return "", false
+	}
+	return URL(fmt.Sprintf("https://%s/%s", mediumHost, part)), true
 }
 
 func (u URL) IsHackerNewsThread() bool {
