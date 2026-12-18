@@ -21,7 +21,7 @@ type Serve struct {
 	SlackOwnerID   string        `env:"SLACK_OWNER_USER_ID,required"`
 	DigestTime     string        `env:"BLOGGER_DIGEST_TIME" envDefault:"10:00"`
 	TimeZone       string        `env:"BLOGGER_TIME_ZONE" envDefault:"Asia/Tbilisi"`
-	DigestSize     int           `env:"BLOGGER_DIGEST_SIZE" envDefault:"5"`
+	DigestSize     int           `env:"BLOGGER_DIGEST_SIZE" envDefault:"10"`
 	Backends       string        `env:"BLOGGER_BACKENDS" envDefault:"claude,codex,codex-oss"`
 	FetchEvery     time.Duration `env:"BLOGGER_FETCH_EVERY" envDefault:"3h"`
 	HistoryDays    int           `env:"BLOGGER_HISTORY_DAYS" envDefault:"365"`

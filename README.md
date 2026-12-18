@@ -61,7 +61,7 @@ Settings (all optional):
 |---|---|---|
 | `BLOGGER_DIGEST_TIME` | `10:00` | time of the morning digest |
 | `BLOGGER_TIME_ZONE` | `Asia/Tbilisi` | IANA time zone of the digest time |
-| `BLOGGER_DIGEST_SIZE` | `5` | most articles in one digest |
+| `BLOGGER_DIGEST_SIZE` | `10` | most articles in one digest |
 | `BLOGGER_BACKENDS` | `claude,codex,codex-oss` | LLM order; remove the ones you do not use |
 | `BLOGGER_LOCAL_MODEL` | empty | Ollama model for `codex-oss`; empty turns it off |
 | `BLOGGER_OLLAMA_URL` | `http://ollama:11434/v1` | Ollama address |
