@@ -24,7 +24,7 @@ func TestLoadServeDefaults(t *testing.T) {
 	cfg, err := config.LoadServe()
 
 	require.NoError(t, err)
-	require.Equal(t, 5, cfg.DigestSize)
+	require.Equal(t, 10, cfg.DigestSize)
 	require.Equal(t, "claude,codex,codex-oss", cfg.Backends)
 	require.Equal(t, 3*time.Hour, cfg.FetchEvery)
 	require.Equal(t, 365, cfg.HistoryDays)
