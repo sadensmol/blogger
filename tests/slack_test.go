@@ -43,6 +43,7 @@ const (
 	slackAbout      = "Writes about Go & <SQL>."
 	slackAdded      = "Added ✓"
 	slackBusy       = "Busy right now, try again in a few minutes."
+	showCommand     = "/blogger-show"
 
 	tokenLinePrefix       = "Tokens used:"
 	tokenLineNoCall       = "Tokens used: 0 (no LLM call)"
@@ -382,7 +383,7 @@ func (s *SlackTestSuite) TestShowAcksFastAndPostsLater() {
 	s.agents.Sleep(llm.Claude, 2)
 
 	started := time.Now()
-	text := s.ack(s.ownerCommand("/show", ""))
+	text := s.ack(s.ownerCommand(showCommand, ""))
 
 	s.Less(time.Since(started), ackWithin)
 	s.Equal(slackPicking, text)
@@ -393,8 +394,8 @@ func (s *SlackTestSuite) TestShowWhileDigestQueuedSaysOnItsWay() {
 	s.insertBlogWithArticle()
 	s.agents.Sleep(llm.Claude, 2)
 
-	first := s.ack(s.ownerCommand("/show", ""))
-	second := s.ack(s.ownerCommand("/show", ""))
+	first := s.ack(s.ownerCommand(showCommand, ""))
+	second := s.ack(s.ownerCommand(showCommand, ""))
 
 	s.Equal(slackPicking, first)
 	s.Equal("A digest is already on its way.", second)
@@ -406,7 +407,7 @@ func (s *SlackTestSuite) TestShowThatCannotPostRepliesWhyThroughResponseURL() {
 	s.insertBlogWithArticle()
 	s.slack.PostFaults = []tests.PostFault{tests.PostNotInChannel}
 
-	text := s.ack(s.ownerCommand("/show", ""))
+	text := s.ack(s.ownerCommand(showCommand, ""))
 
 	s.Equal(slackPicking, text)
 	s.Require().Eventually(func() bool { return len(s.slack.Replies()) == 1 }, slackWait, slackPoll)
@@ -417,13 +418,50 @@ func (s *SlackTestSuite) TestShowThatCannotPostRepliesWhyThroughResponseURL() {
 }
 
 func (s *SlackTestSuite) TestShowOutsideChannelIsRefused() {
-	cmd := s.ownerCommand("/show", "")
+	cmd := s.ownerCommand(showCommand, "")
 	cmd.ChannelID = "C2"
 
 	text := s.ack(cmd)
 
-	s.Equal(fmt.Sprintf("Use /show in <#%s>.", digestChannelID), text)
-	s.Equal(slackPicking, s.ack(s.ownerCommand("/show", "")))
+	s.Equal(fmt.Sprintf("Use %s in <#%s>.", showCommand, digestChannelID), text)
+	s.Equal(slackPicking, s.ack(s.ownerCommand(showCommand, "")))
+}
+
+func (s *SlackTestSuite) TestShowFromAnotherUserIsRefusedAndStartsNoJob() {
+	s.insertBlogWithArticle()
+	s.agents.Sleep(llm.Claude, 2)
+	cmd := s.ownerCommand(showCommand, "")
+	cmd.UserID = slackOtherUser
+
+	text := s.ack(cmd)
+
+	s.Equal(slackOwnerOnly, text)
+	s.Require().Equal(slackPicking, s.ack(s.ownerCommand(showCommand, "")))
+	s.Eventually(func() bool { return slices.Contains(s.slack.Posted(), slackShowHeader) }, slackWait, slackPoll)
+	s.Equal(1, s.runsOf(domain.RunKindDigestShow))
+}
+
+func (s *SlackTestSuite) TestShowFromAnotherUserInAnotherChannelIsRefusedAsNotOwner() {
+	cmd := s.ownerCommand(showCommand, "")
+	cmd.UserID = slackOtherUser
+	cmd.ChannelID = "C2"
+
+	text := s.ack(cmd)
+
+	s.Equal(slackOwnerOnly, text)
+	s.Equal(slackPicking, s.ack(s.ownerCommand(showCommand, "")))
+}
+
+func (s *SlackTestSuite) TestOldShowCommandIsUnknownAndStartsNoDigest() {
+	s.insertBlogWithArticle()
+	s.agents.Sleep(llm.Claude, 2)
+
+	text := s.ack(s.ownerCommand("/show", ""))
+
+	s.Equal("Unknown command /show.", text)
+	s.Require().Equal(slackPicking, s.ack(s.ownerCommand(showCommand, "")))
+	s.Eventually(func() bool { return slices.Contains(s.slack.Posted(), slackShowHeader) }, slackWait, slackPoll)
+	s.Equal(1, s.runsOf(domain.RunKindDigestShow))
 }
 
 func (s *SlackTestSuite) TestCommandFromAnotherUserIsRefused() {
@@ -780,7 +818,7 @@ func (s *SlackTestSuite) TestClickThroughSocketModeIsAckedAndAddsBlog() {
 func (s *SlackTestSuite) TestShowThroughCommandRepliesWithOnlyTheTokenLine() {
 	s.insertBlogWithArticle()
 
-	s.Equal(slackPicking, s.ack(s.ownerCommand("/show", "")))
+	s.Equal(slackPicking, s.ack(s.ownerCommand(showCommand, "")))
 
 	s.Require().Eventually(func() bool { return len(s.slack.Ephemerals()) == 1 }, slackWait, slackPoll)
 	s.Contains(s.slack.Posted(), slackShowHeader)
@@ -850,7 +888,7 @@ func (s *SlackTestSuite) TestDiscoverWithoutWebAgentRepliesWithZeroTokens() {
 func (s *SlackTestSuite) TestInstantAnswersAddTheZeroTokenLine() {
 	otherUser := s.ownerCommand("/blogs", "list")
 	otherUser.UserID = slackOtherUser
-	showElsewhere := s.ownerCommand("/show", "")
+	showElsewhere := s.ownerCommand(showCommand, "")
 	showElsewhere.ChannelID = "C2"
 	discoverElsewhere := s.ownerCommand("/discover", "")
 	discoverElsewhere.ChannelID = "C2"
@@ -861,7 +899,7 @@ func (s *SlackTestSuite) TestInstantAnswersAddTheZeroTokenLine() {
 		text string
 	}{
 		{name: "owner only refusal", cmd: otherUser, text: slackOwnerOnly},
-		{name: "show in another channel", cmd: showElsewhere, text: fmt.Sprintf("Use /show in <#%s>.", digestChannelID)},
+		{name: "show in another channel", cmd: showElsewhere, text: fmt.Sprintf("Use %s in <#%s>.", showCommand, digestChannelID)},
 		{name: "discover in another channel", cmd: discoverElsewhere, text: fmt.Sprintf("Use /discover in <#%s>.", digestChannelID)},
 		{name: "blogs help", cmd: s.ownerCommand("/blogs", "help"), text: usage},
 		{name: "blogs without text", cmd: s.ownerCommand("/blogs", ""), text: usage},
@@ -869,6 +907,7 @@ func (s *SlackTestSuite) TestInstantAnswersAddTheZeroTokenLine() {
 		{name: "empty blogs list", cmd: s.ownerCommand("/blogs", "list"), text: "No blogs yet."},
 		{name: "remove of an unknown blog", cmd: s.ownerCommand("/blogs", "remove foo"), text: "No blog matches foo."},
 		{name: "unknown command", cmd: s.ownerCommand("/frob", ""), text: "Unknown command /frob."},
+		{name: "old show command", cmd: s.ownerCommand("/show", ""), text: "Unknown command /show."},
 	}
 	for _, tt := range cases {
 		s.Run(tt.name, func() {
@@ -917,9 +956,9 @@ func (s *SlackTestSuite) TestQueuedAnswersAddTheZeroTokenLine() {
 	s.insertBlogWithArticle()
 	s.answerBlogs(slackFeedPath)
 	s.agents.Sleep(llm.Claude, 2)
-	s.Equal(slackPicking, s.ack(s.ownerCommand("/show", "")))
+	s.Equal(slackPicking, s.ack(s.ownerCommand(showCommand, "")))
 
-	onItsWay := s.ackPayload(s.handler, s.ownerCommand("/show", ""))
+	onItsWay := s.ackPayload(s.handler, s.ownerCommand(showCommand, ""))
 	s.Equal(slackLooking, s.ack(s.ownerCommand("/discover", "")))
 	alreadyLooking := s.ackPayload(s.handler, s.ownerCommand("/discover", ""))
 
@@ -940,7 +979,7 @@ func (s *SlackTestSuite) TestBusyAnswerAddsTheZeroTokenLine() {
 		Background: s.Ctx,
 	})
 
-	raw := s.ackPayload(handler, s.ownerCommand("/show", ""))
+	raw := s.ackPayload(handler, s.ownerCommand(showCommand, ""))
 
 	requireTextThenTokenLine(s.T(), raw, slackBusy, tokenLineNoCall)
 }
