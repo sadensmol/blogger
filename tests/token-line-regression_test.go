@@ -23,7 +23,8 @@ import (
 )
 
 const (
-	showReplyFailedLog     = "cannot answer /show"
+	showReplyFailedLog     = "cannot answer /blogger-show"
+	showAnswerRefusedLog   = "refused the private /blogger-show answer"
 	discoverReplyFailedLog = "cannot answer /discover"
 	notInChannelCode       = "not_in_channel"
 )
@@ -126,6 +127,7 @@ func (s *DigestTestSuite) TestShowWhosePrivateMessageIsRefusedAnswersThroughTheR
 	s.Require().Len(s.slack.Replies(), 1)
 	requireOnlyTokenLine(s.T(), s.slack.Replies()[0], tokenLineTwoClaudeRuns)
 	s.Contains(logs.String(), notInChannelCode)
+	s.Contains(logs.String(), showAnswerRefusedLog)
 	s.NotContains(logs.String(), showReplyFailedLog)
 }
 
@@ -245,7 +247,7 @@ func (s *SlackTestSuite) TestJobStartedAnswersCarryNoTokenLine() {
 	s.feeds.Set(feedPath, rssType, fmt.Sprintf(feedXMLFmt, blogTitle, s.feeds.URL()+blogPath, s.feeds.URL()))
 	blogURL := fmt.Sprintf("%s%s", s.feeds.URL(), blogPath)
 
-	show := s.ackPayload(s.handler, s.ownerCommand("/show", ""))
+	show := s.ackPayload(s.handler, s.ownerCommand(showCommand, ""))
 	discover := s.ackPayload(s.handler, s.ownerCommand("/discover", ""))
 	add := s.ackPayload(s.handler, s.ownerCommand("/blogs", fmt.Sprintf("add <%s>", blogURL)))
 

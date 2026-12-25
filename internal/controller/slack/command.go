@@ -25,6 +25,7 @@ const (
 	lookingText        = "Looking for blogs…"
 	alreadyLookingText = "Already looking for blogs."
 	busyText           = "Busy right now, try again in a few minutes."
+	showCommand        = "/blogger-show"
 	addTimeout         = time.Minute
 )
 
@@ -112,7 +113,7 @@ func (h *Handler) answer(ctx context.Context, cmd slack.SlashCommand) (string, b
 		return ownerOnlyText, false
 	}
 	switch cmd.Command {
-	case "/show":
+	case showCommand:
 		return h.show(ctx, cmd)
 	case "/blogs":
 		return h.blogs(ctx, cmd)
@@ -126,10 +127,10 @@ func (h *Handler) answer(ctx context.Context, cmd slack.SlashCommand) (string, b
 
 func (h *Handler) show(ctx context.Context, cmd slack.SlashCommand) (string, bool) {
 	if cmd.ChannelID != h.channelID {
-		return fmt.Sprintf("Use /show in <#%s>.", h.channelID), false
+		return fmt.Sprintf("Use %s in <#%s>.", showCommand, h.channelID), false
 	}
 	result := h.jobs.Submit(usecase.Job{Kind: usecase.JobShowDigest, ReplyURL: cmd.ResponseURL})
-	log.Ctx(ctx).Info().Msgf("/show from %s in %s: %s", cmd.UserID, cmd.ChannelID, result)
+	log.Ctx(ctx).Info().Msgf("%s from %s in %s: %s", showCommand, cmd.UserID, cmd.ChannelID, result)
 	switch result {
 	case usecase.Queued:
 		return pickingText, true

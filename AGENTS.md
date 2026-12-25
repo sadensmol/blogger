@@ -6,6 +6,7 @@
 - Uses official local LLM CLIs (`claude`, `codex`, optional `codex-oss` via Ollama) with repo skills under `agent/` rather than direct LLM API keys.
 - Learns reader preferences from 👍 and 👎 votes by article themes, never by promoting or pausing a blog.
 - Only the configured Slack owner (`SLACK_OWNER_USER_ID`) can run commands, vote, or trigger interactive actions.
+- The on-demand digest slash command is `/blogger-show`, never `/show`: Blogger shares the Slack workspace with Jobseeker (owner decision in TECH-177).
 
 ## Platform and deployment
 
