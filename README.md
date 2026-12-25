@@ -76,7 +76,7 @@ The bot runs on your computer and uses your own `claude` and `codex` logins.
 1. Log in to the CLIs you use: run `claude` once and log in; run `codex login`.
 2. Copy `deploy/dev.env.example` to `~/.config/blogger/dev.env` and run `chmod 600 ~/.config/blogger/dev.env`. Fill in the four Slack keys. Set `BLOGGER_BACKENDS` to the CLIs you have and `BLOGGER_TIME_ZONE` to your zone.
 3. Run `make run-local`. The bot keeps its data in `.scratch/dev-data` in the repo. It starts `claude` and `codex` from your `PATH`, as your user, with your logins. `CLAUDE_CODE_OAUTH_TOKEN` is optional here.
-4. Check the output for `starting` and `connected to Slack`. Then type `/show` in the channel.
+4. Check the output for `starting` and `connected to Slack`. Then type `/blogger-show` in the channel.
 5. To debug, run `make debug-local`. It starts the bot under Delve (`dlv`).
 
 Set `DEV_ENV=<path>` to use another env file. For a local model, run Ollama, pull a model, add `codex-oss` to `BLOGGER_BACKENDS` (for example `claude,codex,codex-oss`), and add `BLOGGER_LOCAL_MODEL=<model>` and `BLOGGER_OLLAMA_URL=http://localhost:11434/v1`.
@@ -183,7 +183,7 @@ Check the log: `H 'timeout 20 docker logs --tail 50 blogger'`. Look for `blogger
 ## 9. Daily use
 
 - Each morning at `BLOGGER_DIGEST_TIME` the bot posts up to `BLOGGER_DIGEST_SIZE` articles. When nothing is good enough, it posts one short line.
-- Type `/show` for a digest now.
+- Type `/blogger-show` for a digest now.
 - Every command answer ends with a small line that shows the LLM tokens the command used.
 - The bot gives each article up to 3 themes before it picks. A post shows them in a last `Themes:` line.
 - A post with **+ Add blog** comes from an aggregator. Click it to add the article's own blog (section 8). The bot answers only you.
@@ -196,7 +196,7 @@ Check the log: `H 'timeout 20 docker logs --tail 50 blogger'`. Look for `blogger
 - **Logs.** Local: the terminal of `make run-local`. Docker: `H 'timeout 20 docker logs --tail 100 blogger'` and `H 'timeout 20 docker logs --tail 50 blogger-updater'`.
 - **Wrong clock.** The log says `board clock is wrong` and the bot waits. Turn on NTP on the host (`sudo timedatectl set-ntp true`).
 - **Bot is not in the channel.** Posts fail with `not_in_channel`. Type `/invite @blogger` in the channel.
-- **"/show is not a valid command".** The app has an old manifest. Update the manifest and reinstall the app (section 3).
+- **"/blogger-show is not a valid command".** The app has an old manifest. Update the manifest and reinstall the app (section 3).
 - **The manifest editor shows JSON.** Switch it to YAML, or paste the manifest as JSON.
 - **`invalid_auth`.** A Slack token is wrong. `SLACK_APP_TOKEN` starts with `xapp-`, `SLACK_BOT_TOKEN` with `xoxb-`.
 - **"Busy right now".** One LLM job runs at a time. Wait and try again.

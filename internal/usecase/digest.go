@@ -91,9 +91,9 @@ func (d *Digest) Show(ctx context.Context, replyURL string) error {
 	}
 	// a private channel message takes its place after the run's posts; a reply-URL answer can show above them
 	if ephemeralErr := d.poster.Ephemeral(ctx, d.ownerID, text, usage); ephemeralErr != nil {
-		log.Ctx(ctx).Warn().Err(ephemeralErr).Msg("slack refused the private /show answer: sending it to the reply URL")
+		log.Ctx(ctx).Warn().Err(ephemeralErr).Msg("slack refused the private /blogger-show answer: sending it to the reply URL")
 		if replyErr := d.poster.ReplyWithUsage(ctx, replyURL, text, usage); replyErr != nil {
-			log.Ctx(ctx).Error().Err(replyErr).Msg("cannot answer /show")
+			log.Ctx(ctx).Error().Err(replyErr).Msg("cannot answer /blogger-show")
 		}
 	}
 	return err
@@ -150,7 +150,7 @@ func (d *Digest) digest(ctx context.Context, kind domain.RunKind, runID domain.R
 		return "", fmt.Errorf("cannot prepare the interests file: %w", err)
 	}
 
-	// /show asks for something to read now: any unread article will do; the morning digest keeps its quality bar
+	// /blogger-show asks for something to read now: any unread article will do; the morning digest keeps its quality bar
 	readCandidates, emptyText, count := d.articles.Candidates, nothingText, domain.PickCount{Max: d.size}
 	if kind == domain.RunKindDigestShow {
 		readCandidates, emptyText, count = d.articles.CandidatesOverHistory, noUnreadText, domain.PickCount{Min: 1, Max: d.size}
@@ -181,7 +181,7 @@ func (d *Digest) digest(ctx context.Context, kind domain.RunKind, runID domain.R
 	candidates = themes.Rank(candidates)
 
 	picks, backend, err := d.llm.PickArticles(ctx, llm.PickInput{Candidates: candidates, Profile: profile, Count: count, Themes: themes})
-	// /show tells the user privately (see Show); the morning digest has nobody to answer but the channel
+	// /blogger-show tells the user privately (see Show); the morning digest has nobody to answer but the channel
 	if errors.Is(err, llm.ErrAllBackendsFailed) && kind == domain.RunKindDigestMorning {
 		if postErr := d.poster.Text(ctx, pickFailedText); postErr != nil {
 			log.Ctx(ctx).Error().Err(postErr).Msgf("cannot tell slack that digest run %d failed", runID)

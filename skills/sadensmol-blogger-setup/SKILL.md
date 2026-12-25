@@ -134,6 +134,6 @@ Run each check, show the result, and stop on a failure with the fix.
 1. **Blog list.** Ask the user to review `blogs.yaml`. Run a dry run, show the change lines, ask for a yes, then repeat with `--apply`:
    - Local: `(set -a; . ~/.config/blogger/dev.env; set +a; export BLOGGER_DATA_DIR="$PWD/.scratch/dev-data" BLOGGER_AGENT_DIR="$PWD/agent"; go run ./cmd/blogger sources import -) < blogs.yaml`
    - Remote: `ssh <opts> "$HOST" 'timeout 300 docker exec -i blogger blogger sources import -' < blogs.yaml`
-2. **First digest.** Ask the user to type `/show` in the channel and say what they see. Watch the log while they do. "not a valid command" → the app needs the manifest update and a reinstall (README section 3). `not_in_channel` → `/invite @blogger`.
+2. **First digest.** Ask the user to type `/blogger-show` in the channel and say what they see. Watch the log while they do. "not a valid command" → the app needs the manifest update and a reinstall (README section 3). `not_in_channel` → `/invite @blogger`.
 3. **Explain, briefly:** 👍/👎 on each post teach the bot; `/blogs list|add|remove|pause|resume`; `/discover` suggests up to 10 new blogs with a **+ Add** button; the digest comes daily at `BLOGGER_DIGEST_TIME`. The `manage-blogs` skill edits blogs and notes from Claude Code; it finds the host in `BLOGGER_BOARD_HOST` or `~/.config/blogger/board-host`.
 4. Name where the secrets live (`~/.config/blogger/` here; `~/blogger/.env` and `~/blogger/codex/` on the host) and that they never go into the repo.
